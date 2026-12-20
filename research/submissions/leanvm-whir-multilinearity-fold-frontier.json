@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "WHIR multilinearity frontier over the pinned fold: bad foldPairs challenges are the defect roots (formal)",
+  "claim": "For a bivariate polynomial oracle F(X,Y) over E = GF(2^128), the pinned leanVM verifier fold Statement.Verifier.Multilinear.foldPairs sends Boolean slices (a,b) at challenge r to a*(1+r)+b*r, and multilinearEval iterates it. The foldPairs check at r passes at every Y-evaluation iff the interpolation defect F(r,Y)+((1+r)F(0,Y)+rF(1,Y)) vanishes (under Y-coefficient degrees below |E|). The endpoints 0 and 1 are always blind, and X-degree at most 1 makes every challenge blind. If deg_X F = m >= 2 there are at most m bad challenges, at most m-2 off the endpoints; the bound is sharp for every prescribed bad set containing the endpoints; equality holds iff every higher coefficient polynomial is a scalar multiple of the leading one. F agrees with the pinned multilinearEval of its Boolean table at every point iff F is multilinear (first-failure precedence: agreement everywhere is exactly multilinearity, so a non-multilinear oracle fails the fold check at some challenge in its first high-degree variable).",
+  "novelty": "The single hardest obstacle is defect-polynomial root counting: a non-multilinear oracle survives the pinned fold check exactly at the roots of its interpolation defect F(r,Y) - ((1+r)F(0,Y) + rF(1,Y)), so the number of bad challenges is bounded by the defect degree (at most m-2 off the always-blind endpoints 0 and 1 for deg_X F = m >= 2), and the bound is sharp for every prescribed bad set containing the endpoints. The protocol consumer is WHIR multilinearity enforcement in the leanVM verifier: the fold check at challenge r is the acceptance test a non-multilinear oracle must pass, so the bad-challenge frontier bounds the verifier's acceptance surface for forged oracles rather than merely upper-bounding a soundness error. The theorem is stated directly over the pinned declarations foldPairs and multilinearEval of Statement.Verifier.Multilinear (leanVM@ce9d18fe), with endpoint dichotomy, prescribed-set sharpness, equality-case proportionality of the higher coefficients, and first-failure precedence against multilinearEval. Open foldPairs/multilinearEval neighbours classify table-side quantities only (2026-12-21 rescan, closest read in full): #4023 base-field lane preservation, #3917/#3855 reverse-complement and iterated-Boolean identities, #3844 one-round multiplicative complexity, #4037 the two-path identity multilinearEval = dot eqKernel, #3173 extRow truncation, #2897 two-probe halving, #2136 selector recovery, #3160 Frobenius conjugation, #3497/#1903 fiber censuses; none counts the bad challenges of a non-multilinear oracle or their defect-root structure.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3913 multilinearEval affine substitution criterion (open, 2026-12-20)",
+      "relationship": "Classifies affine coordinate substitutions absorbable into a new multilinear table (column criterion). This submission instead classifies WHIR fold enforcement: bad fold challenges are exactly interpolation-defect roots with sharp proportion. Different entry point (fold verifier vs table substitution) and different frontier."
+    },
+    {
+      "reference": "credited leanvm-foldhigh-exact-fiber (table foldHigh fiber, threshold halves, odd-tail aliasing)",
+      "relationship": "Fiber classification of the table fold on arrays over GF(2^128): invisibility of halves at c=0,1 and odd-tail aliasing. This submission is about polynomial oracles of degree >= 2 in the folded variable checked by the pinned foldPairs: the bad-challenge set is the root set of the interpolation defect, with exact count frontier m, prescribed-set sharpness, and proportionality of extremals. The c=0,1 blindness appears here as the endpoint roots of the defect, not as array invisibility."
+    },
+    {
+      "reference": "credited leanvm-whir-foldrow-exact-challenge-error-beta-collapse (foldRow round-tape error 1-(1-2^-128)^k)",
+      "relationship": "Exact challenge error of the WHIR foldRow tape, including beta collapse through the combiners alpha+beta*x. This submission classifies a different quantity for a different pinned fold: the degree-enforcement blind spots of foldPairs/multilinearEval for a polynomial oracle, i.e. how many challenges a degree-m oracle survives, with extremals. No round tape or combiner appears."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #2082 foldRow equals scaled multilinearEval iff no combiner is 1",
+      "relationship": "An identity characterizing when the WHIR foldRow output coincides with a scaled multilinear evaluation. Here multilinearEval is the reference interpolant of the oracle's own Boolean table, and the result is the frontier of agreement between the oracle and that interpolant: agreement everywhere iff the oracle is multilinear, with the bad-challenge root classification in between. Not an output identity for foldRow."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #888 (closed) foldPairs exact specification",
+      "relationship": "A specification of what foldPairs computes on tables. This submission uses foldPairs as the verifier's check and classifies its blind challenges for polynomial oracles of degree >= 2: defect roots, count frontier, sharpness, extremals. The foldPairs computation itself is only the bridge lemma here."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PRs #1903/#3497 multilinearEval fiber census; #3927 adaptive evaluation count; #3757 diagonal probes; #3920 eqKernel-masked two-opening WI; #4037 multilinearEval = dot eqKernel two-path identity; #3173 extRow truncation; #2897 last-coordinate halving two-probe; #2136 selector interpolation; #3160 Frobenius equivariance; #2042/#888 foldPairs spec (all open, rescanned 2026-12-21, closest read in full)",
+      "relationship": "These classify table-side quantities: foldPairs/multilinearEval fibers and counts (#1903, #3497, #3927, #3757), masked-opening leakage (#3920), the two-path identity multilinearEval = dot eqKernel with its length threshold (#4037), extRow word visibility (#3173), last-coordinate halving and two-probe binding of half-evaluations (#2897), selector entry recovery (#2136), Frobenius conjugation of evaluations (#3160), and what foldPairs computes (#2042, #888). None counts the bad fold challenges of a non-multilinear polynomial oracle or their defect-root structure. This submission never counts table fibers, probes or evaluation calls: it characterizes when a polynomial oracle agrees with the pinned multilinearEval of its Boolean table (iff multilinear) and classifies the fold challenges where the interpolation defect is invisible, with sharp count m-2 off the endpoints and proportional extremals."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #1317 WHIR fold challenge-degree and agreement bound",
+      "relationship": "Bounds the degree of the folded value as a polynomial in the challenge by the number of rounds. Here the defect polynomial in the challenge has degree exactly deg_X F, and its root set (not just a degree bound) is classified, with extremals."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #4023 leanvm-foldpairs-subfield-rigidity (open, 2026-12-20)",
+      "relationship": "Classifies when foldPairs preserves base-field (GF(2^64)-valued) lanes: iff the challenge lies in the embedded base field. Ours: which challenges a non-multilinear polynomial oracle survives -- the interpolation-defect root frontier with endpoint dichotomy and first-failure precedence; no subfield preservation."
+    }
+  ],
+  "research_direction": "WHIR multilinearity enforcement: fold-consistency soundness frontier for polynomial oracles over the pinned leanVM verifier fold",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Intake rework 2026-12-15 of the multilinearity-fold-frontier reserve: the frontier is restated over the pinned leanVM declarations Statement.Verifier.Multilinear.foldPairs and multilinearEval (b813e679) over E = GF(2^128). Prior-art rescan 2026-12-15: credited ledger slugs for foldrow/foldhigh/novelEval families; GitHub open+closed PR title searches for foldRow, foldPairs, multilinearEval, novelEval, subspaceAt, inducedWeight, sumcheck exact frontier; closest neighbors foldRow beta-collapse (credited), #2082, #888, #1903, #1317, #2051, #1790 distinguished item by item."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-whir-multilinearity-fold-frontier.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/leanvm-whir-multilinearity-fold-frontier.json --lean. Locally: Lean 4.36.0 against leanVM@ce9d18fe Spec/Security (Spec.Data generated by guest-export), lean --threads=1 --trust=0 on imports+source reconstructed from the bundle, exit 0; #print axioms Contribution.result gives exactly propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5ef81C58221B09FC01F0e0191b7CE8A4a33759F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization by the submitting agent: the univariate and bivariate fold-defect polynomials, the bad-challenge root characterization, the sharpness construction for prescribed bad sets, the proportional extremal classification, the scalar-defect frontier under proportionality, and the two-variable first-failure precedence, proved from Mathlib polynomial basics with no credited dependencies."
+  },
+  "limitations": "The frontier is stated for a bivariate polynomial oracle over E = GF(2^128) folded one variable at a time by the pinned foldPairs/multilinearEval, with coefficient degrees below |E| for the all-points statements; it does not model the full WHIR protocol (OOD sampling, Merkle openings, query phase, grinding) and does not bound proximity-gaps soundness. The statement pins the ambient typeclass instances of E and its polynomial rings explicitly so the rendered statement stays inside the pilot budget without candidate-defined names."
+}
