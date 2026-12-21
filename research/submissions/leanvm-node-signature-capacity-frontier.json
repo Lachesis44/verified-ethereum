@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Exact nodeWeight budget frontier of leanVM node signature capacity",
+  "claim": "For every bytecode, IV, statement and witness with NodeRelation, the statement XMSS and SPHINCS claim counts are at most the witness signature counts plus the child claim sums. Under the deployed nodeWeight budget (8200 per child, 800 per blob row, 16 per XMSS signature, 100 per SPHINCS signature, 1 per child claim, budget 200000), a related statement holds at most 200000 claims in total, with at most 12500 XMSS signatures, 2000 SPHINCS signatures and 24 children. Every n is attained by a related XMSS-only node with n claims and n signatures; the XMSS-only frontier is exact: 12500 signatures exactly meet the budget (16*12500=200000) and 12501 signatures give a related node outside DeployedLimits.",
+  "novelty": "The single hardest obstacle is relational, not budget arithmetic: the two-scheme IsSubMultiset accounting law under NodeRelation (statement XMSS/SPHINCS claim counts bounded by witness signature counts plus child claim sums), with the deployed nodeWeight boundary attained and crossed by NodeRelation witnesses themselves (a related node with exactly 12500 verifying XMSS signatures satisfies DeployedLimits; one with 12501 does not). The protocol consumer is leanVM aggregation acceptance: DeployedLimits (8200 per child, 800 per blob row, 16 per XMSS signature, 100 per SPHINCS signature, budget 200000) decides which aggregation nodes the deployed verifier accepts, and the exact frontier (12500 XMSS, 2000 SPHINCS, 24 children, 200000 total claims, every n attained) bounds that acceptance surface at the relation level. Open PR #3921 proves budget-arithmetic bounds and an assemble trichotomy without NodeRelation accounting or verifying instances; open PR #3955 classifies the DeployedLimits witness-count fiber without NodeRelation; open PR #3774 composes claim coverage across two recursion levels without any numeric capacity bound or budget-boundary witness; open PR #3986 classifies the deferred-claim conjunct, not signature counts; #3964 and #3960 operate above the single-node relation (assembly minimization, tree weight). The previous three-cap DeployedLimits formulation was replaced upstream by this budget at leanVM@ce9d18fe.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3919 leanvm-costmachine-flat-io-limb-throughput (open, 2026-12-20)",
+      "relationship": "CostMachine instruction-price budget does not bound limb throughput; a different budget (CostMachine step prices) and object (program limbs) from the DeployedLimits nodeWeight signature-capacity frontier here. No shared quantity."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3774 two-level recursion claim coverage (open, read in full 2026-12-21); PR #3986 DeferredClaimBatched exact frontier (open)",
+      "relationship": "#3774 composes NodeRelation claim coverage across two recursion levels (multiplicity-aware IsSubMultiset flattening plus DA inheritance) without deriving any numeric capacity bound or budget boundary; #3986 classifies the deferred-claim conjunct (leaf zero point, non-leaf batch output), not signature counts. Ours is the single-node capacity frontier: two-scheme count accounting under NodeRelation, the deployed nodeWeight bounds (12500 XMSS, 2000 SPHINCS, 24 children, 200000 claims), and NodeRelation witnesses attaining and crossing the budget with verifying signatures. No composition or deferred-claim analysis."
+    },
+    {
+      "reference": "leanvm-aggregation-tree-binds-root-claims-ethlib",
+      "relationship": "Aggregation tree binds root claims. Ours: per-node signature-count accounting and its sharpness; no tree binding."
+    },
+    {
+      "reference": "leanvm-binary-guest-capacity",
+      "relationship": "Binary guest capacity envelopes (sizes/vars). Ours: signature-claim counts under NodeRelation/DeployedLimits with explicit verifying instances past the cap."
+    },
+    {
+      "reference": "leanvm-noderelation-batch-envelope",
+      "relationship": "Batch envelope: at most 16 children, vars/hint rounds and child claim widths. Ours: signature counts (XMSS/SPHINCS raw signatures vs declared claims), deployed 2048/512/2^17 bound and its sharpness; children here are empty."
+    },
+    {
+      "reference": "noderelation-structural-calculus",
+      "relationship": "Structural calculus for NodeRelation composition. Ours: numeric capacity frontier with concrete instances; no composition calculus."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3921 leanvm-node-budget-arity-exact (open, 2026-12-20)",
+      "relationship": "Proves budget-arithmetic component bounds (24 children, 250 blob rows, 12500 XMSS, 2000 SPHINCS, 200000 child claims, each sharp as pure arithmetic) and an assemble error trichotomy. Ours: the NodeRelation-level frontier -- two-scheme claim accounting under the relation, every n attained by a verifying NodeRelation node, and at/beyond-budget witnesses that are NodeRelation nodes with verified XMSS signatures; no assemble analysis."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3955 leanvm-deployedlimits-withinbudget-exact-fiber (open, 2026-12-20)",
+      "relationship": "Classifies DeployedLimits as a witness-count predicate: statement invisibility, five-count form, and realization of count tuples by bare NodeWitnesses. Ours: capacity of the relation itself -- accounting bounds for related statements and verifying-instance attainment at and beyond the budget; a bare witness tuple need not verify any signature."
+    }
+  ],
+  "research_direction": "leanVM bug-hunt/LIMITATIONS spotlight: exact nodeWeight capacity frontier of NodeRelation vs DeployedLimits at leanVM@ce9d18fe.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Prior-art search 2026-12-18: local novelty inverted index over merged research records (state/novelty_index.db, 3213 records across six tracks) queried by theorem names and key functions (NodeRelation, DeployedLimits, SignatureClaimsHeld, claims accounting, capacity); GitHub open-PR rescan of MuncleUscles/verified-ethereum (100 open PRs listed; nearest #3166 PCS capacity_cells precondition and #3084 NodeRelation aggregation-tree height frontier, neither covering signature-count capacity); credited artifacts leanvm-guest-claims-bridge-ethlib and leanvm-da-relation-composition fetched and read to confirm Statement.LeanVmGuest imports are hosted-accepted and to distinguish content. Three initially mined directions were dropped as already covered (DA challenge-composition gap by leanda-challenge-composition-gap; 16-children batch envelope by leanvm-noderelation-batch-envelope; WHIR novel-basis truncation by leanvm-noveleval-coefficient-frontier / leanvm-whir-terminal-basis-capacity). Index covers merged research only; open-PR rescan is the stated limit."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-node-signature-capacity-frontier.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/leanvm-node-signature-capacity-frontier.json --lean. Locally: Lean 4.36.0 against leanVM@ce9d18fe Spec/Security (Spec.Data generated by guest-export, no stub), lean --threads=1 --trust=0 on imports+source reconstructed from the bundle, exit 0; #print axioms Contribution.result gives exactly propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5ef81C58221B09FC01F0e0191b7CE8A4a33759F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization by the contributor's agent pipeline: target selection and dedup, concrete leanXMSS verifying-pair construction (randomizer search by Keccak digit-sum), Lean proof development including block-split Keccak sponge verification (per-block state theorems to bound kernel work), packaging and local verification. No external code or credited dependencies used."
+  },
+  "limitations": "Sharpness is witnessed in the XMSS direction: every n is attained by a related XMSS-only node, and the budget boundary is crossed by a related node with 12501 verifying XMSS signatures (12500 exactly meets the 200000 budget at 16 per signature); the SPHINCS accounting bound and its 2000-signature cap are proved, but no SPHINCS boundary instance is exhibited. The result characterizes the pinned leanVM@ce9d18fe NodeRelation/DeployedLimits statement, not the Rust prover/verifier conformance beyond the spec statement. Instances use zero children and no DA matrix, so child-claim accounting is exercised through the general bound, not by a child-carrying sharpness example."
+}
