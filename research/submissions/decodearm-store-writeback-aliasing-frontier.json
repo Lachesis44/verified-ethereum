@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Exact store-writeback aliasing frontier of the AArch64 decoder: STP/STR base-alias rejection exceeds the architecture unpredictable set",
+  "claim": "The AArch64 decoder decodeArmWord (leanVM@ce9d18fe Bridge) rejects exactly the architecture-unpredictable writeback-aliasing encodings plus the architecture-defined store forms. (1) Pair pre/post-index (bits 29:25 = 10100, opc 00/10, mode 01/11, Rn != 31): decoding fails iff (LDP and Rt == Rt2) or Rt == Rn or Rt2 == Rn; for STP (L = 0) failure is exactly Rt == Rn or Rt2 == Rn, although STP writeback aliasing is architecturally defined. (2) Single imm9 pre/post-index (bits 29:27 = 111, V = 0, bits 25:24 = 00, bit 21 = 0, mode 01/11, Rn != 31, opc 00/01): decoding fails iff Rt == Rn, although STRB/STRH/STR pre/post aliasing is architecturally defined; only load aliasing is unpredictable. (3) Witnesses: stp x0,x1,[x0,#16]! (0xA9810400), ldp x0,x1,[x0,#16]! (0xA9C10400), str x0,[x0,#16]! (0xF8010C00) and ldr x0,[x0,#16]! (0xF8410C00) all fail to decode, while stp x2,x1,[x0,#16]! (0xA9810402) and str x1,[x0,#16]! (0xF8010C01) decode to the exact STP/STR operations; matchArmProgram rejects the aliasing STP program and accepts the non-aliasing one; every STP pre-index aliasing word 0xA9800400 + imm7*32768 (imm7 < 128) fails. (4) Kraken semantics define the rejected store forms: STP reads both source registers before the writeback updates the base and stores the pre-writeback values, the writeback result is base + offset, and STR stores the pre-writeback register value through interpStore. (5) Boundary census: pair signed-offset aliasing is accepted iff not (LDP and Rt == Rt2); writeback with Rt = Rt2 = Rn = 31 (XZR/SP, distinct registers) fails iff LDP and Rt2 == 31; single unsigned-offset aliasing is always accepted.",
+  "novelty": "The single hardest obstacle is the symmetric-difference classification itself: proving, over every encoding of two instruction classes, that the decoder's unpredictable guards reject exactly the architecture-unpredictable set plus the store writeback forms, which requires field-level iff arguments through the decoder's class dispatch and mode/opc matches together with a Kraken-semantics definedness proof (stored values are read before writeback) and a matcher-level witness through matchArmProgram. The protocol consumer is leanVM binary-guest verification: Bridge DecodeArm and matchArmProgram decide which AArch64 guest programs the deployed verifier accepts, so over-rejection of architecture-defined STP/STR writeback aliasing (pointer-bump store idioms such as str x0,[x0,#16]!) shrinks the accepted guest surface below the architecture, while the LDP/LDR aliasing rejections are architecture-mandated and must be kept. Nearest credited DecodeArm results work by different mechanisms (opc-field sign-extending-load rejection, op31 widening-multiply rejection, matcher-arm asymmetry, .int64 pc-relative defect, HINT space); the merit-rejected LDNP/STNP mode-00 census (PR #3909) is an encoding census without a spec-vs-architecture guard analysis or semantics definedness. No credited or open result classifies the unpredictable-guard frontier or proves the rejected store forms defined in Kraken semantics.",
+  "prior_art": [
+    {
+      "reference": "leanvm-decodearm-signext-load-rejection (credited, leanVM@1dc25498)",
+      "relationship": "Sign-extending single loads (LDRSB/LDRSH/LDRSW/LDURSB/LDURSH/LDURSW/LDPSW) are rejected by the opc 10/11 match arm. Ours: the unpredictable-aliasing guards in the pair and single pre/post branches, a different mechanism (guard conditions vs opc dispatch), with an iff against the architecture unpredictable set."
+    },
+    {
+      "reference": "leanvm-decodearm-rejects-widening-multiplies (credited, leanVM@ce9d18fe)",
+      "relationship": "Widening multiplies are rejected by the DP-3src op31 field gate. Ours: load/store writeback aliasing guards; no shared field, branch, or architecture-unpredictability analysis."
+    },
+    {
+      "reference": "leanvm-decodearm-lo12-matcher-asymmetry (credited)",
+      "relationship": "Matcher-level asymmetry in the ADRP+ADD lo12 relaxation arm of matchArmProgram. Ours: decoder-level guard classification plus a matcher witness showing the over-rejection reaches program acceptance; the defect is in decodeArmWord's guards, not a matcher arm."
+    },
+    {
+      "reference": "leanvm-decodearm-pc-relative-absolute-target-defect (credited)",
+      "relationship": "A .int64 pc-relative target defect (pc added twice) in matcher semantics. Ours: no pc-relative computation; the frontier is which encodings decode at all, classified against architecture unpredictability."
+    },
+    {
+      "reference": "decodearm-hint-nop-space-only-nop (credited)",
+      "relationship": "HINT space decoding (only NOP accepted). Ours: load/store pair and single writeback aliasing; disjoint encoding space and mechanism."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3909 LDNP/STNP mode-00 rejection (merit-rejected)",
+      "relationship": "Encoding census: pair mode 00 (non-temporal) is rejected. Ours is not an encoding census: it is the symmetric difference between the decoder's stated unpredictable guards and the ARM architecture unpredictable set, with Kraken-semantics definedness of the over-rejected store forms and a matcher-level acceptance witness."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3719 ADC/SBC family rejection (merit-rejected)",
+      "relationship": "Completeness census of the ADC/SBC arithmetic family. Ours: load/store writeback aliasing guards with architecture-unpredictability classification; different family and mechanism."
+    },
+    {
+      "reference": "MuncleUscles/verified-ethereum PR #3733 LDR literal rejection (closed without verdict)",
+      "relationship": "Completeness of literal-load decoding. Ours: pre/post-index writeback aliasing in pair and single forms; literal loads have no writeback and no aliasing guard."
+    }
+  ],
+  "research_direction": "leanVM Bug-Hunt spotlight: DecodeArm guard frontier vs ARM unpredictability at leanVM@ce9d18fe, with Kraken semantics definedness.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Guard-by-guard audit of Bridge DecodeArm at leanVM@ce9d18fe against the ARM architecture unpredictable cases for LDP/STP and LDR/STR pre/post-index writeback aliasing: architecture makes only load writeback aliasing (and LDP Rt == Rt2) unpredictable, while store writeback aliasing is defined (stored data is read before writeback). The decoder's pair guard rejects Rt/Rt2 == Rn for both LDP and STP and its single pre/post guard rejects Rt == Rn for loads and stores alike. Kraken AArch64 semantics (Kraken@6930e39c) were inspected to confirm the rejected store forms are defined there with pre-writeback stored values. Dedup 2026-12-21: local novelty inverted index (state/novelty_index.db) queried by decodeArmWord/matchArmProgram/aliasing/writeback keys; GitHub open-PR rescan of MuncleUscles/verified-ethereum (STP writeback aliasing, unpredictable LDP Rt Rn, writeback transfer register base, store writeback Rt Rn: no matches); credited full-text reads of the five nearest DecodeArm results; closed merit-rejected same-core scan (#3909, #3719)."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/decodearm-store-writeback-aliasing-frontier.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/decodearm-store-writeback-aliasing-frontier.json --lean. Locally: Lean 4.36.0, lean --trust=0 --threads=1 on imports+source reconstructed from the bundle (Kraken.AArch64.Semantics and Bridge.Elf.Binary.DecodeArm at leanVM@ce9d18fe/Kraken@6930e39c, Mathlib fc4f59e), exit 0 in about 60 s; #print axioms Contribution.result gives exactly propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5ef81C58221B09FC01F0e0191b7CE8A4a33759F4",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization by the contributor's agent pipeline: target selection and four-gate dedup, guard-vs-architecture audit of DecodeArm, Lean proof development (field-level iff classifications, concrete and matcher witnesses, Kraken semantics definedness equations), packaging and local verification. No external code or credited dependencies used."
+  },
+  "limitations": "The classification covers pair encodings with opc 00/10 and pre/post modes and single imm9 pre/post encodings with opc 00/01; sign-extending single loads (opc 10/11) remain rejected by the decoder under a separate credited frontier and are excluded here. Architecture unpredictability is taken from the ARM architecture rules for LDP/STP and LDR/STR writeback aliasing (only load aliasing and LDP Rt == Rt2 are unpredictable); the result characterizes the pinned leanVM@ce9d18fe decoder and Kraken@6930e39c semantics, not assembler or hardware behavior beyond those rules."
+}
